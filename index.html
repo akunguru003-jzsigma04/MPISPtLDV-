@@ -286,11 +286,15 @@ function attTxt(menu){let a=attInfo(menu),s=a.best==null?'Belum ada nilai':'Nila
 function recapInfo(menu,cur){let a=attInfo(menu);let best=Math.max(a.best==null?0:a.best,cur);return '<div class="box">🎯 Nilai percobaan ini: <b>'+cur+'</b>/100<br>🏆 Nilai terbaik: <b>'+best+'</b>/100<br>'+(a.lim?'🔁 Percobaan <b>'+Math.min(a.u,a.m)+' dari '+a.m+'</b>'+(a.left>0?' • masih ada <b>'+a.left+' kesempatan</b> untuk mengulang. Kunci jawaban dibuka pada percobaan ke-'+a.m+' (terakhir). Yang dipakai adalah nilai terbaik, jadi tidak perlu takut mencoba lagi 💪':' • kesempatan sudah habis. Nilai terbaikmu yang dipakai 🌟'):'🔁 Kamu boleh mengulang untuk memperbaiki nilai.')+'</div>'}
 function againBtn(menu){let a=attInfo(menu);if(a.lim&&a.left<1)return '';return '<button class="btn alt" onclick="$(\'mod\').classList.remove(\'on\');'+(menu=='Bermain'?'pstart()':'rstart()')+'">🔁 Ulangi '+menu+(a.lim?' (sisa '+a.left+')':'')+'</button> '}
 function attRow(menu){let a=attInfo(menu);return a.lim?'<tr><td>Percobaan</td><td>'+Math.min(a.u,a.m)+' dari '+a.m+'</td></tr>':''}
-function useBest(){if(!S.n)return;if(S.pAct){try{sv()}catch(e){}S.pAct=0}let r=dbGet()[skey(S.n,S.k)];if(!r)return;if(pBest(r)>=0)S.pok=Math.round(pBest(r)/10);if(r.rp>=100){S.rpts=r.rs;S.lv=r.lv.slice()}}
+function useBest(){if(!S.n)return;if(S.pAct){try{sv()}catch(e){}S.pAct=0}let r=dbGet()[skey(S.n,S.k)],a=attInfo('Bermain');
+  /* Bermain dianggap selesai bila: ada nilai tersimpan, ATAU kesempatan sudah habis (mis. 3 dari 3) -> BERLATIH tidak boleh terkunci */
+  if(a.u>0||(r&&(pBest(r)>=0||r.lp>=100))){if(S.learn.filter(Boolean).length<6)S.learn=[true,true,true,true,true,true]}
+  if(a.u>0&&a.lim&&a.u>=a.m&&!S.pAct)S.pd=true;
+  if(!r)return;if(pBest(r)>=0){S.pok=Math.round(pBest(r)/10);S.pd=true}if(r.rp>=100){S.rpts=r.rs;S.lv=r.lv.slice()}}
 function infoModal(h){$('modc').innerHTML=h+'<div class="center"><button class="btn" onclick="$(\'mod\').classList.remove(\'on\')">Mengerti</button></div>';$('mod').classList.add('on');mj($('modc'))}
 function menu(){useBest();let ld=S.learn.filter(Boolean).length==6,u=[1,ld,ld&&S.pd,1,1,1,!!S.rdone,!!S.rdone&&S.rpts>=71,1,1,1,1];$('mh').innerHTML=greet()+'<div class="sm">Kelas '+esc(S.k)+' • '+badgeStr()+'</div>'+jwBanner();
 $('mm').innerHTML=[['📖','BELAJAR','learn'],['🎮','BERMAIN','play'],['✍️','BERLATIH','prac'],['🔬','LABORATORIUM','sim'],['🃏','KARTU RINGKAS','fc'],['📖','KAMUS MINI','dk'],['🔁','REMEDIAL','rem'],['🚀','PENGAYAAN','enr'],['📝','JURNAL REFLEKSI','jr'],['🏅','RUANG LENCANA','bd'],['🗺️','PETA PETUALANGAN','map'],['📚','CERITA NELAYAN','story']].map((m,i)=>`<div class="card mc ${u[i]?'':'lk'}" onclick="go(${i})"><div style="font-size:2.5rem">${m[0]}</div><b>${m[1]}</b><div>${u[i]?'🔓 Terbuka':'🔒 Terkunci'}</div>${u[i]&&(i==1||i==2)?'<div class="sm" style="margin-top:4px">'+attTxt(i==1?'Bermain':'Berlatih')+'</div>':''}</div>`).join('')}
-function go(i){let ld=S.learn.filter(Boolean).length==6,m;
+function go(i){useBest();let ld=S.learn.filter(Boolean).length==6,m;
 if(i==1&&!ld)m='Selesaikan dulu menu <b>BELAJAR</b> (6 slide) untuk membuka BERMAIN.';
 if(i==2&&!S.pd)m='Selesaikan dulu menu <b>BERMAIN</b> untuk membuka BERLATIH.';
 if((i==6||i==7)&&!S.rdone)m='Menu ini terbuka setelah kamu menyelesaikan <b>BERLATIH</b>.';
